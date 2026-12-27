@@ -13,3 +13,5 @@ This repository contains VHDL entities for some classic discrete CMOS logic and 
 | [`test/`](test/) | Test benches, named after the chip they test. |
 
 The code requires VHDL-2008.
+
+The SN74AHC models are wrappers around the SN74HC models of the same number, with their own timing. The SN74HC file has to be analyzed first. GHDL works out the order by itself with `ghdl -i` followed by `ghdl -m`.
