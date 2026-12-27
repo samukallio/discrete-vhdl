@@ -1,0 +1,58 @@
+name atf22v10c_test;
+device p22v10;
+
+/* Logic for atf22v10c_test.vhdl, which describes what each pin is for. */
+
+/* Input */
+pin 1  = CLK;
+pin 2  = DIN;
+pin 3  = RST;
+pin 4  = SET;
+pin 5  = OUT_EN;
+pin 6  = A;
+pin 7  = B;
+pin 8  = P0;
+pin 9  = P1;
+pin 10 = P2;
+pin 11 = P3;
+pin 13 = P4;
+
+pin 19 = C;
+
+/* Output */
+pin 23 = Q_HIGH;
+pin 22 = !Q_LOW;
+pin 21 = AND_HIGH;
+pin 20 = !AND_LOW;
+pin 18 = PARITY;
+pin 17 = TOGGLE;
+pin 16 = TOGGLE_N;
+pin 15 = PIN20;
+pin 14 = XOR;
+
+/** Registers, active high and active low **/
+Q_HIGH.D = DIN;
+Q_HIGH.OE = OUT_EN;
+Q_LOW.D = DIN;
+
+/** Register with feedback, which is taken from before the output buffer **/
+TOGGLE.D = !TOGGLE;
+TOGGLE_N = !TOGGLE;
+
+/** Asynchronous reset and synchronous preset, common to all registers **/
+[Q_HIGH, Q_LOW, TOGGLE].AR = RST;
+[Q_HIGH, Q_LOW, TOGGLE].SP = SET;
+
+/** Combinatorial outputs, active high and active low **/
+AND_HIGH = A & B;
+AND_LOW = A & B;
+AND_LOW.OE = OUT_EN;
+
+/** Feedback from an output pin. AND_LOW is the complement of the pin. **/
+PIN20 = !AND_LOW;
+
+/** All 16 product terms of a macrocell **/
+PARITY = P0 $ P1 $ P2 $ P3 $ P4;
+
+/** Clock pin, and pin of a disabled macrocell, used as logic inputs **/
+XOR = A $ B $ C $ CLK;

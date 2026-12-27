@@ -4,24 +4,29 @@ use ieee.numeric_std.all;
 
 -- ATF22V10C Test Bench -------------------------------------------------------
 --
--- Uses the logic in atf22v10c_test.jed, which must be found under JED_FILE.
--- Pins 2 to 7 are inputs:
+-- Uses the logic in atf22v10c_test.jed, which must be found under JED_FILE. It
+-- is compiled from atf22v10c_test.pld using CUPL. The input pins are:
 --
---   D = 2, RST = 3, SET = 4, OE = 5, A = 6, B = 7
+--   1: CLK
+--   2: D, the input of the registers
+--   3: RST, the asynchronous reset
+--   4: SET, the synchronous preset
+--   5: OE, the output enable of pins 20 and 23
+--   6, 7: A, B
+--   8 to 11, 13: P, the inputs of the parity function
+--   19: C, on a macrocell whose output is never enabled
 --
--- RST is the asynchronous reset, and SET is the synchronous preset. The macrocells
--- are (Q being the register, and "enabled" being the output enable):
+-- The output pins are (Q being the register):
 --
 --   23: Q := D, active high, enabled by OE
 --   22: Q := D, active low
 --   21: A and B, active high
 --   20: A and B, active low, enabled by OE
---   19: never enabled, used as an input
---   18: pin 19
+--   18: exclusive or of P, using all 16 product terms
 --   17: Q := not Q, active high
 --   16: complement of the register of pin 17
 --   15: pin 20
---   14: A xor B
+--   14: A xor B xor C xor CLK
 
 entity atf22v10c_test is
   generic (
@@ -30,6 +35,7 @@ end entity atf22v10c_test;
 
 architecture behavior of atf22v10c_test is
   signal CLK, D, RST, SET, OE, A, B : std_ulogic;
+  signal P : std_ulogic_vector(4 downto 0);
   signal IO : std_logic_vector(23 downto 14);
 begin
   dut: entity work.ATF22V10C(behavioral)
@@ -43,7 +49,8 @@ begin
       I(5) => OE,
       I(6) => A,
       I(7) => B,
-      I(11 downto 8) => "0000",
+      I(11 downto 8) => P(3 downto 0),
+      I13 => P(4),
       IO => IO);
 
   process
@@ -56,6 +63,7 @@ begin
     OE <= '1';
     A <= '0';
     B <= '0';
+    P <= "00000";
     IO <= (others => 'Z');
     IO(19) <= '0';
     wait for 100 ns;
@@ -93,10 +101,18 @@ begin
     assert IO(15) = '0';
 
     -- Input through a pin whose output is disabled
-    assert IO(18) = '0';
     IO(19) <= '1';
-    wait for 15 ns;
-    assert IO(18) = '1';
+    wait for 14 ns;
+    assert IO(14) = '0';
+    wait for 1 ns;
+    assert IO(14) = '1';
+
+    -- All input combinations of a function that uses 16 product terms
+    for k in 0 to 31 loop
+      P <= std_ulogic_vector(to_unsigned(k, 5));
+      wait for 15 ns;
+      assert IO(18) = xor std_ulogic_vector(to_unsigned(k, 5));
+    end loop;
 
     -- Registered outputs change after the rising clock edge
     D <= '1';
@@ -112,8 +128,14 @@ begin
     assert IO(22) = '0';
     assert IO(17) = '1';
 
+    -- The clock pin is also a logic input
+    wait for 6 ns;
+    assert IO(14) = '1';
+    wait for 1 ns;
+    assert IO(14) = '0';
+
     -- Register feedback to combinatorial output takes t_CF + t_PD
-    wait for 9 ns;
+    wait for 2 ns;
     assert IO(16) = '1';
     wait for 1 ns;
     assert IO(16) = '0';
