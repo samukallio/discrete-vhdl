@@ -83,7 +83,53 @@ begin
     wait for 39 ns;
     assert RCO = '0';
 
-    -- TODO add tests for counting down
+    -- Switch to counting down: 1111 is no longer the terminal count
+    assert MAXMIN = '1';
+    DU <= '1';
+    wait for 50 ns;
+    assert Q = "1111";
+    assert RCO = '1';
+    assert MAXMIN = '0';
+
+    -- Count from 15 down to 0
+    for k in 14 downto 0 loop
+      CLK <= '1';
+
+      -- Check count output
+      wait for 41 ns;
+      assert Q = std_ulogic_vector(to_unsigned(k, 4));
+
+      -- Check /RCO = 1 always when clock is high
+      assert RCO = '1';
+
+      -- Check MAX/MIN = 1 iff Q = 0000
+      wait for 9 ns;
+      if k > 0 then
+        assert MAXMIN = '0';
+      else
+        assert MAXMIN = '1';
+      end if;
+
+      -- Check /RCO = 0 iff Q = 0000 and clock is low
+      CLK <= '0';
+      wait for 23 ns;
+      assert RCO = '1';
+      wait for 1 ns;
+      if k > 0 then
+        assert RCO = '1';
+      else
+        assert RCO = '0';
+      end if;
+    end loop;
+
+    -- Check wrap-around from 0 to 15
+    CLK <= '1';
+    wait for 50 ns;
+    assert Q = "1111";
+    assert MAXMIN = '0';
+    CLK <= '0';
+    wait for 24 ns;
+    assert RCO = '1';
 
     -- Load counter with 1010
     D <= "1010";

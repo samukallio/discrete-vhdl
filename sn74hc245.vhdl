@@ -12,33 +12,42 @@ entity SN74HC245 is
     constant t_dis: Time := 50 ns);   -- from OE rising edge to any A or B
 
   port (
-    OE : in std_ulogic;
-    DIR : in std_ulogic;
-    A, B : inout std_logic_vector(7 downto 0));
+    OE : in std_ulogic;     -- active low
+    DIR : in std_ulogic;    -- high: A to B, low: B to A
+    A, B : inout std_logic_vector(7 downto 0) := "ZZZZZZZZ");
 end entity SN74HC245;
 
-architecture behavioral of SN74HC573A is
+architecture behavioral of SN74HC245 is
 begin
-  process ( OE, DIR, A, B )
-  begin
-    if rising_edge(OE) then
-      A <= transport "XXXXXXXX" after t_dis;
-      B <= transport "XXXXXXXX" after t_dis;
-    end if;
+  -- Each side has its own driver, which is released whenever the device is
+  -- disabled or that side is the input. A change of DIR is assumed to take
+  -- as long as a change of OE.
 
-    if DIR = '0' then
-      if falling_edge(OE) or (OE = '0' and B'event) then
-        A <= transport B after maximum(
-          t_pd - B'last_event,
-          t_en - OE'last_event);
-      end if;
-    else
-      if falling_edge(OE) or (OE = '0' and A'event) then
-        B <= transport A after maximum(
-          t_pd - A'last_event,
-          t_en - OE'last_event);
-      end if;
+  -- Drive A from B
+  process ( OE, DIR, B )
+    variable delay : Time;
+  begin
+    if OE = '0' and DIR = '0' then
+      delay := maximum(0 ns, t_pd - B'last_event);
+      delay := maximum(delay, t_en - OE'last_event);
+      delay := maximum(delay, t_en - DIR'last_event);
+      A <= transport B after delay;
+    elsif OE'event or DIR'event then
+      A <= transport "ZZZZZZZZ" after t_dis;
     end if;
   end process;
 
+  -- Drive B from A
+  process ( OE, DIR, A )
+    variable delay : Time;
+  begin
+    if OE = '0' and DIR = '1' then
+      delay := maximum(0 ns, t_pd - A'last_event);
+      delay := maximum(delay, t_en - OE'last_event);
+      delay := maximum(delay, t_en - DIR'last_event);
+      B <= transport A after delay;
+    elsif OE'event or DIR'event then
+      B <= transport "ZZZZZZZZ" after t_dis;
+    end if;
+  end process;
 end architecture behavioral;

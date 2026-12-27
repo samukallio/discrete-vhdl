@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 -- SN74AHC574
--- Octal Transparent D-Type Latches With 3-State Outputs
+-- Octal Edge-Triggered D-Type Flip-Flops With 3-State Outputs
 
 entity sn74ahc574 is
   generic (
@@ -50,7 +50,7 @@ begin
   begin
     assert CLK = '0' or CLK'stable(t_h)
       report "data hold after clock edge: t_h = " &
-        Time'image(CLK'last_event) & " < " & Time'image(t_w)
+        Time'image(CLK'last_event) & " < " & Time'image(t_h)
       severity error;
   end process;
 

@@ -14,31 +14,34 @@ entity sn74hc244 is
     constant t_t: Time := 15 ns);
 
   port (
+    -- OE1 and OE2 are active low
     OE1, OE2 : in std_ulogic;
     A1, A2 : in std_ulogic_vector(3 downto 0);
-    Y1, Y2 : out std_ulogic_vector(3 downto 0));
+    Y1, Y2 : out std_logic_vector(3 downto 0) := "ZZZZ");
 end entity sn74hc244;
 
 architecture behavioral of sn74hc244 is
 begin
   process ( OE1, A1 )
+    variable delay : Time;
   begin
-    if A1'event and OE1 = '1' then
-      Y1 <= transport A1 after maximum(t_pd, t_en - OE1'last_event);
-    elsif rising_edge(OE1) then
-      Y1 <= transport A1 after maximum(t_en, t_pd - A1'last_event);
-    elsif falling_edge(OE1) then
+    if OE1 = '0' then
+      delay := maximum(0 ns, t_pd - A1'last_event);
+      delay := maximum(delay, t_en - OE1'last_event);
+      Y1 <= transport A1 after delay;
+    elsif OE1'event then
       Y1 <= transport "ZZZZ" after t_dis;
     end if;
   end process;
 
-  process ( OE1, A1 )
+  process ( OE2, A2 )
+    variable delay : Time;
   begin
-    if A2'event and OE2 = '1' then
-      Y2 <= transport A2 after maximum(t_pd, t_en - OE2'last_event);
-    elsif rising_edge(OE2) then
-      Y2 <= transport A2 after maximum(t_en, t_pd - A2'last_event);
-    elsif falling_edge(OE2) then
+    if OE2 = '0' then
+      delay := maximum(0 ns, t_pd - A2'last_event);
+      delay := maximum(delay, t_en - OE2'last_event);
+      Y2 <= transport A2 after delay;
+    elsif OE2'event then
       Y2 <= transport "ZZZZ" after t_dis;
     end if;
   end process;

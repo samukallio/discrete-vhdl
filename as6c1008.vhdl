@@ -54,12 +54,45 @@ architecture behavioral of as6c1008 is
     return memory;
   end function init;
 
-  signal memory : memory_type := init; -- (others => (others => '0'));
-
 begin
   main: process ( ce, we, oe, address )
+    variable memory : memory_type := init; -- (others => (others => '0'));
     variable delay : Time;
   begin
+    -- Write cycle ending? This comes first so that a read that begins as the
+    -- write ends returns the new data.
+    if (ce = '0' and rising_edge(we)) or
+       (we = '0' and rising_edge(ce)) or
+       (rising_edge(we) and rising_edge(ce)) then
+
+      -- Check that the chip has been enabled for long enough.
+      assert ce'delayed'stable(t_CW)
+        report "chip enable to end of write: t_CW = "
+          & Time'image(ce'delayed'last_event) & " < " & Time'image(t_CW)
+        severity error;
+
+      -- Check that the write pulse was long enough.
+      assert we'delayed'stable(t_WP)
+        report "write pulse width: t_WP = "
+          & Time'image(we'delayed'last_event) & " < " & Time'image(t_WP)
+        severity error;
+
+      -- Check that the address has been stable for long enough.
+      assert address'stable(t_AW)
+        report "address valid to end of write: t_AW = "
+          & Time'image(address'last_event) & " < " & Time'image(t_AW)
+        severity error;
+
+      -- Check that the data has been stable for long enough.
+      assert data'stable(t_DW)
+        report "data to write time overlap: t_DW = "
+          & Time'image(data'last_event) & " < " & Time'image(t_DW)
+        severity error;
+
+      -- Perform write.
+      memory(to_integer(address)) := data;
+    end if;
+
     -- Standby mode.
     if ce = '1' then
       data <= transport "ZZZZZZZZ" after t_CHZ;
@@ -93,11 +126,13 @@ begin
       -- Data becomes available at one of
       --   1) t_ACE after CE became active,
       --   2) t_OE after OE became active,
-      --   3) t_AA after the address changed,
+      --   3) t_AA after the address changed, or
+      --   4) t_OW after WE became inactive,
       -- whichever is latest.
       delay := maximum(0 ns, t_ACE - ce'last_event);
       delay := maximum(delay, t_OE - oe'last_event);
       delay := maximum(delay, t_AA - address'last_event);
+      delay := maximum(delay, t_OW - we'last_event);
       data <= transport memory(to_integer(address)) after delay;
 
       -- Check read cycle timing.
@@ -112,39 +147,6 @@ begin
     else
       data <= transport "ZZZZZZZZ" after t_OHZ;
 
-    end if;
-
-    -- Write cycle ending?
-    if (ce = '0' and rising_edge(we)) or
-       (we = '0' and rising_edge(ce)) or
-       (rising_edge(we) and rising_edge(ce)) then
-
-      -- Check that the chip has been enabled for long enough.
-      assert ce'delayed'stable(t_CW)
-        report "chip enable to end of write: t_CW = "
-          & Time'image(ce'delayed'last_event) & " < " & Time'image(t_CW)
-        severity error;
-
-      -- Check that the write pulse was long enough.
-      assert we'delayed'stable(t_WP)
-        report "write pulse width: t_WP = "
-          & Time'image(we'delayed'last_event) & " < " & Time'image(t_WP)
-        severity error;
-
-      -- Check that the address has been stable for long enough.
-      assert address'stable(t_AW)
-        report "address valid to end of write: t_AW = "
-          & Time'image(address'last_event) & " < " & Time'image(t_AW)
-        severity error;
-
-      -- Check that the data has been stable for long enough.
-      assert data'stable(t_DW)
-        report "data to write time overlap: t_DW = "
-          & Time'image(data'last_event) & " < " & Time'image(t_DW)
-        severity error;
-
-      -- Perform write.
-      memory(to_integer(address)) <= data;
     end if;
   end process;
 end architecture;

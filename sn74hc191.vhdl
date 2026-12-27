@@ -83,7 +83,11 @@ begin
         severity error;
 
       if CTEN = '0' then
-        Q_reg <= transport std_ulogic_vector((unsigned(Q_reg) + 1) mod 16);
+        if DU = '1' then
+          Q_reg <= transport std_ulogic_vector(unsigned(Q_reg) - 1);
+        else
+          Q_reg <= transport std_ulogic_vector(unsigned(Q_reg) + 1);
+        end if;
       end if;
     end if;
   end process;

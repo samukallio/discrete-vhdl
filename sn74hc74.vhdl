@@ -29,13 +29,19 @@ end entity sn74hc74_half;
 architecture behavioral of sn74hc74_half is
 begin
   process ( CLK, CLR, PRE )
+    variable t_pd : Time;
   begin
-    if falling_edge(CLR) then
-      Q <= not PRE after t_pd_CLR_Q;
-      notQ <= '1' after t_pd_CLR_Q;
-    elsif falling_edge(PRE) then
-      Q <= '1' after t_pd_PRE_Q;
-      notQ <= not CLR after t_pd_PRE_Q;
+    -- While CLR or PRE is active, they alone determine the outputs. This also
+    -- covers releasing one of them while the other remains active.
+    if (CLR'event or PRE'event) and (CLR = '0' or PRE = '0') then
+      if CLR'event then
+        t_pd := t_pd_CLR_Q;
+      else
+        t_pd := t_pd_PRE_Q;
+      end if;
+
+      Q <= not PRE after t_pd;
+      notQ <= not CLR after t_pd;
     end if;
 
     if CLR = '1' and PRE = '1' and rising_edge(CLK) then

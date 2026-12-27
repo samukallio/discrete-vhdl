@@ -21,7 +21,7 @@ entity sn74hc573 is
     -- OE is active low, LE is active high
     OE, LE : in std_logic;
     D : in std_logic_vector(7 downto 0);
-    Q : out std_logic_vector(7 downto 0));
+    Q : out std_logic_vector(7 downto 0) := "ZZZZZZZZ");
 end entity sn74hc573;
 
 architecture behavioral of sn74hc573 is
